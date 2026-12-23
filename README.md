@@ -1,11 +1,8 @@
-# AQUA RESCUE · Crystal Cascade V1.0.0
+# AQUA RESCUE · Physics Survival V2.0.0
+An original BiteVoyage puzzle driven by a 72×94 cellular gravity simulation, not a decorative rescue scene. Sediment and water collide against the remaining 8×5 crystal blocks. Opening real paths allows particles to drain; the actual water/sediment surrounding the diver determines oxygen and health.
 
-Original BiteVoyage browser puzzle. Deploy all files at the root of a new public GitHub Pages repository named `bitevoyage-aqua-rescue`. No build or external game assets required.
-
-- 5 modes / 3 difficulty settings, procedural stages, offline deterministic daily
-- Match groups, specials, gates, rubble, tools, shields, local records
-- Canvas water/debris visualization, geometric CSS crystals, synthesized Web Audio
-- Blogger embed bridge and scoped PWA cache
-- Set `config.js` blog URL to the final published Blogger article. If changed, bump cache version in `sw.js`.
-
-Generated artwork and code are unique to this game. Real ads are configured only in the accompanying Blogger HTML.
+Deploy at the root of the **existing** bitevoyage-aqua-rescue repository, preserving its Pages URL. This package includes classic.html and original V1 engine/data key. V2.0 stores separately.
+- 5 modes × 3 difficulties, alternate baffle layouts, daily seeded mission, stage unlock
+- explicit start/pause, actual particle-state saves, local records, offline PWA
+- original Canvas art and synthesized audio, no game asset dependencies
+- online Blogger launch URL in config.js: verify final published post URL; adjust and bump scoped cache version if necessary.
