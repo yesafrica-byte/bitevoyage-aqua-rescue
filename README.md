@@ -1,8 +1,7 @@
-# AQUA RESCUE · Physics Survival V2.0.0
-An original BiteVoyage puzzle driven by a 72×94 cellular gravity simulation, not a decorative rescue scene. Sediment and water collide against the remaining 8×5 crystal blocks. Opening real paths allows particles to drain; the actual water/sediment surrounding the diver determines oxygen and health.
+# AQUA RESCUE · Pressure Survival V3.0.0
 
-Deploy at the root of the **existing** bitevoyage-aqua-rescue repository, preserving its Pages URL. This package includes classic.html and original V1 engine/data key. V2.0 stores separately.
-- 5 modes × 3 difficulties, alternate baffle layouts, daily seeded mission, stage unlock
-- explicit start/pause, actual particle-state saves, local records, offline PWA
-- original Canvas art and synthesized audio, no game asset dependencies
-- online Blogger launch URL in config.js: verify final published post URL; adjust and bump scoped cache version if necessary.
+Original BiteVoyage game: cellular sand/water, moving pressure piston, crystal drainage puzzle. The game pressure model uses supported accumulated sediment, not engineering-grade pressure analysis. Discharge reduces resting load; the physical collision wall slides one cell at a time and conserved particles are displaced within the chambers. Escape requires both discharge goals and a safe chamber. Zen mode cannot die through compression or oxygen loss.
+
+Deploy all contents to the root of the existing bitevoyage-aqua-rescue repository. Do not delete unrelated repository files. V2.1 is preserved at drain-v21.html with the old storage key; V1.0 at classic.html. V3 uses a separate storage key. Existing thumbnail, icons, manifest ID and start path preserved.
+
+New scripts use revision-specific filenames to avoid activation-period cache mixing. Change Blogger iframe URL to v=3.0.0. Verify actual published URL; config.js/config-v30.js contain the inherited address. Update both if needed, then bump service worker cache revision. 

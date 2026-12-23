@@ -7,12 +7,12 @@ function poly(c,pts,fill){c.beginPath();for(let i=0;i<pts.length;i++){let p=pts[
 function text(c,s,x,y,size,color,align='left'){c.font='bold '+size+'px system-ui, sans-serif';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)}
 function marble(c,x,y,v){let k=(x*73+y*41)%7;c.fillStyle=['#a9bbc2','#c0c9c6','#8e9b9e','#b2b0a3','#c8bd9d','#899ba5','#a6afb3'][k];c.beginPath();c.ellipse(x*G+5,y*G+5,4.8,4.4,(x+y)*.17,0,Math.PI*2);c.fill();c.fillStyle='#eef4df55';c.beginPath();c.ellipse(x*G+3.5,y*G+3.3,2,1.1,-.3,0,Math.PI*2);c.fill()}
 function diver(c,x,y,t,status){
-c.save();c.translate(x,y);c.rotate(status==='won'?-0.19:Math.sin(t*.9)*.045);
+c.save();c.translate(x,y);c.rotate(status==='won'?-0.19:Math.sin(t*.9)*.10);
 let body=c.createLinearGradient(-35,-10,30,60);body.addColorStop(0,'#ffdf87');body.addColorStop(.55,'#e7a744');body.addColorStop(1,'#985222');
-c.lineWidth=13;c.strokeStyle='#d8a64f';c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(-13,50);c.lineTo(-29,77+Math.sin(t*2)*6);c.lineTo(-45,85);c.moveTo(14,50);c.lineTo(30,77-Math.sin(t*2)*6);c.lineTo(46,83);c.stroke();c.strokeStyle='#45596c';c.lineWidth=11;c.beginPath();c.moveTo(-40,85);c.lineTo(-55,85);c.moveTo(42,83);c.lineTo(57,83);c.stroke();
+c.lineWidth=13;c.strokeStyle='#d8a64f';c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(-13,50);c.lineTo(-29,77+Math.sin(t*4)*11);c.lineTo(-45,85);c.moveTo(14,50);c.lineTo(30,77-Math.sin(t*4)*11);c.lineTo(46,83);c.stroke();c.strokeStyle='#45596c';c.lineWidth=11;c.beginPath();c.moveTo(-40,85);c.lineTo(-55,85);c.moveTo(42,83);c.lineTo(57,83);c.stroke();
 rr(c,-38,-5,23,58,10);c.fillStyle='#7c9da9';c.fill();c.strokeStyle='#c8e7e9';c.lineWidth=2;c.stroke();
 rr(c,-26,-3,52,61,17);c.fillStyle=body;c.fill();c.strokeStyle='#ffdf96';c.lineWidth=2;c.stroke();
-c.strokeStyle='#efa94d';c.lineWidth=12;c.beginPath();c.moveTo(-23,10);c.lineTo(-40,22+Math.sin(t*2)*7);c.lineTo(-48,8);c.moveTo(24,12);c.lineTo(43,8-Math.sin(t*2)*8);c.lineTo(49,-7);c.stroke();
+c.strokeStyle='#efa94d';c.lineWidth=12;c.beginPath();c.moveTo(-23,10);c.lineTo(-40,22+Math.sin(t*4)*12);c.lineTo(-48,8);c.moveTo(24,12);c.lineTo(43,8-Math.sin(t*4)*12);c.lineTo(49,-7);c.stroke();
 c.fillStyle='#435c66';rr(c,-19,33,38,12,4);c.fill();c.fillStyle='#9ff6e3';rr(c,-8,34,15,7,2);c.fill();
 let helm=c.createLinearGradient(-29,-55,29,10);helm.addColorStop(0,'#f5e4b8');helm.addColorStop(.56,'#b7b99b');helm.addColorStop(1,'#627d8b');c.fillStyle=helm;c.beginPath();c.arc(0,-25,30,0,Math.PI*2);c.fill();c.lineWidth=2;c.strokeStyle='#e4f3e7';c.stroke();
 let glass=c.createLinearGradient(-21,-47,19,-4);glass.addColorStop(0,'#c7ffef');glass.addColorStop(.43,'#71cde0');glass.addColorStop(1,'#144b70');c.fillStyle=glass;rr(c,-23,-47,46,41,18);c.fill();c.strokeStyle='#284d63';c.lineWidth=3;c.stroke();
@@ -35,19 +35,22 @@ c.strokeStyle='#5a94a1';c.lineWidth=3;rr(c,45,59,255,420,18);c.stroke();c.fillSt
 let a=s.cells;
 for(let y=0;y<E.H;y++)for(let x=0;x<E.W;x++){let p=y*E.W+x;if(a[p]===E.WATER){c.fillStyle=y<30?'#36bbded0':'#198ebcce';c.fillRect(x*G,y*G,G+.25,G+.25);if(y===0||a[p-E.W]!==E.WATER){c.fillStyle='#94edfa';c.fillRect(x*G,y*G,G,1.5)}}}
 let ex=E.exposure(s);
-diver(c,163,300+Math.sin(time*1.6)*3,time,s.status);
-for(let y=0;y<E.H;y++)for(let x=0;x<E.W;x++)if(a[y*E.W+x]===E.SAND){if(quality)marble(c,x,y);else{c.fillStyle='#b4b9b4';c.fillRect(x*G,y*G,9.3,9.3)}}
-if(quality)for(let i=0;i<12;i++){let x=85+(i*61%175),y=459-((time*23+i*41)%345);if(a[Math.floor(y/G)*E.W+Math.floor(x/G)]===E.WATER){c.strokeStyle='#b7f9f7a8';c.lineWidth=1.2;c.beginPath();c.arc(x,y,2+i%4,0,Math.PI*2);c.stroke()}}
+// Real swimmer position is updated by the physics engine.
+if(s.diver){c.save();c.translate(s.diver.x*G,s.diver.y*G);c.rotate(Math.max(-.18,Math.min(.18,s.diver.vx*.7)));diver(c,0,0,time,s.status);c.restore()}
+if(E.goals(s)){c.strokeStyle='#a9ffdd';c.lineWidth=4;rr(c,76,91,184,79,10);c.stroke();text(c,'↑',255,113,23,'#b9ffe1','center')}
+for(let y=0;y<E.H;y++)for(let x=0;x<E.W;x++)if(a[y*E.W+x]===E.SAND){if(quality)marble(c,x,y);else{c.fillStyle=['#a5b8ba','#bdc2b9','#929fa0'][(x+y*3)%3];c.beginPath();c.arc(x*G+5,y*G+5,4.7,0,Math.PI*2);c.fill()}}
+for(let i=0;i<(quality?12:5);i++){let x=85+(i*61%175),y=459-((time*23+i*41)%345);if(a[Math.floor(y/G)*E.W+Math.floor(x/G)]===E.WATER){c.strokeStyle='#b7f9f7a8';c.lineWidth=1.2;c.beginPath();c.arc(x,y,2+i%4,0,Math.PI*2);c.stroke()}}
 // Titanium frame and baffles.
 let fixed=E.fixedFor(s);for(let y=0;y<E.H;y++)for(let x=0;x<E.W;x++)if(fixed[y*E.W+x]){c.fillStyle=(x+y)%4===0?'#567382':'#3c596b';c.fillRect(x*G,y*G,G,G);if(y===0||!fixed[(y-1)*E.W+x]){c.fillStyle='#94aeb7';c.fillRect(x*G,y*G,G,2)}}
 c.strokeStyle='#85c0c8';c.lineWidth=2;c.strokeRect(41,198,259,279);
-c.fillStyle='#091d2dbd';rr(c,55,69,220,36,8);c.fill();text(c,ex.wet>.17?'SUBMERGED':'AIR AVAILABLE',165,87,18,ex.wet>.17?'#ffd191':'#a2f3cf','center');
+c.fillStyle='#091d2dbd';rr(c,55,E.goals(s)?25:69,220,36,8);c.fill();text(c,s.diver?.escaped?'RESCUED':E.goals(s)?'SWIM TO EXIT':ex.buried>.08?'BURIAL RISK':ex.wet>.17?'SUBMERGED':'AIR AVAILABLE',165,E.goals(s)?43:87,18,ex.wet>.17?'#ffd191':'#a2f3cf','center');
 // Conveyor header and glowing source outlet.
-let hopper=c.createLinearGradient(430,0,570,70);hopper.addColorStop(0,'#92acb5');hopper.addColorStop(1,'#385566');poly(c,[[420,0],[560,0],[550,28],[536,34],[444,34],[429,25]],hopper);text(c,'SEDIMENT',490,14,16,'#eef7ec','center');
-c.strokeStyle='#ffdc8a';c.setLineDash([7,6]);c.lineWidth=2;c.beginPath();c.moveTo(55,270);c.lineTo(288,270);c.stroke();c.setLineDash([]);
+let hopper=c.createLinearGradient(430,0,570,70);hopper.addColorStop(0,'#92acb5');hopper.addColorStop(1,'#385566');poly(c,[[420,0],[560,0],[550,28],[536,34],[444,34],[429,25]],hopper);let blocked=E.flowState(s)==='blocked';text(c,blocked?'JAMMED':!E.supplyNeeded(s)?'COMPLETE':'SEDIMENT',490,14,16,blocked?'#ffd19c':'#eef7ec','center');
+if(s.status==='playing'&&E.supplyNeeded(s)){c.fillStyle=blocked?'#ffb97a':'#a9ffe4';c.beginPath();c.arc(550,15,4+(blocked?1.5*Math.sin(time*6):0),0,Math.PI*2);c.fill()}
+
 // tile surfaces contain the real per-cell collision footprint.
 for(let k=0;k<40;k++)if(s.tiles[k])gem(c,(E.BX+k%E.C*E.T)*G,(E.BY+(k/E.C|0)*E.T)*G,s.tiles[k],hint.includes(k));
-for(let i of [120,440]){rr(c,i+3,912,154,25,8);c.fillStyle='#0d3543';c.fill();c.strokeStyle='#7cebd2';c.lineWidth=3;c.stroke();text(c,'▼  DRAIN',i+80,925,15,'#a5f5e0','center')}
+for(let [side,i] of [120,440].entries()){let live=s.tick-(s.drainPulse?.[side]??-1000)<20;rr(c,i+3,912,154,25,8);c.fillStyle=live?'#237b73':'#0d3543';c.fill();c.strokeStyle=live?'#c4ffbd':'#7cebd2';c.lineWidth=live?4:3;c.stroke();text(c,live?'▼ FLOWING':'▼ DRAIN',i+80,925,15,live?'#e4ffdf':'#a5f5e0','center')}
 for(let p of fx){c.globalAlpha=Math.max(0,p.life*2);c.fillStyle=p.color;c.fillRect(p.x,p.y,p.r,p.r)}c.globalAlpha=1;
 c.restore();
 }

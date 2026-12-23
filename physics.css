@@ -8,3 +8,13 @@ dialog{width:min(91vw,465px);max-height:84dvh;border:1px solid #648a9b;border-ra
 @media(max-width:360px){#app{padding:6px}.brand small{font-size:7px}.brand i{width:18px}.toptools button{width:29px;height:30px;min-height:30px;font-size:16px}.tools button{font-size:10px}.metric{padding:3px}}
 @media(max-height:500px) and (orientation:landscape){#app.wide details{display:none}#app.wide .metric{padding:5px}#app.wide .numbers{gap:3px}#app.wide .numbers>div{padding:4px}#app.wide .actions button,#app.wide .tools button{min-height:32px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}:fullscreen #app{min-height:100dvh;border:0}
+
+/* V2.1: keep tools above the playing field on touch screens; independent wide rails. */
+.tools{width:min(100%,var(--board));min-width:0}
+.tools button{min-height:38px}
+#app:not(.wide) .layout{gap:4px}
+#app.wide .layout{grid-template-areas:"stats play tools" "stats play control";grid-template-rows:min-content 1fr}
+#app.wide .stats{grid-area:stats}#app.wide .play{grid-area:play}#app.wide .tools{grid-area:tools;width:100%}#app.wide .control{grid-area:control}
+.feedback #message{white-space:normal;line-height:1.2;min-height:24px;display:grid;place-items:center;overflow-wrap:anywhere}
+#message[data-alert="true"]{color:#ffd18d;font-weight:850}
+@media(max-width:360px){.tools button{min-height:36px}.metric>b{font-size:10px}}

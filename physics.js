@@ -19,9 +19,10 @@ const fixedFor=s=>FIXED_SET[(s.stage-1)%3];
 function blockAt(x,y){if(x<BX||x>=BX+C*T||y<BY||y>=BY+R*T)return -1;return ((y-BY)/T|0)*C+((x-BX)/T|0)}
 function gridSolid(s,x,y){if(x<0||x>=W||y<0||y>=H)return true;let p=index(x,y);if(fixedFor(s)[p])return true;let a=blockAt(x,y);return a>=0&&s.tiles[a]>0}
 function buildSolid(s){const a=new Uint8Array(fixedFor(s));for(let k=0;k<s.tiles.length;k++)if(s.tiles[k]>0)rect(a,BX+k%C*T,BY+(k/C|0)*T,T,T,1);return a}
+function freshDiver(){return {x:16.3,y:30,vx:0,vy:0,escaped:false}}
 function make(mode='rescue',diff='easy',stage=1,seed=Date.now(),daily=''){
 if(!Object.hasOwn(MODES,mode)||!Object.hasOwn(DIFF,diff))throw Error('invalid mode');
-stage=clamp(Math.floor(stage)||1,1,999999);let d=['easy','normal','hard'].indexOf(diff),tier=Math.min(5,Math.floor((stage-1)/3)),rng=hash(seed);let s={schema:2,mode,diff,stage,seed:rng,rng,daily,tiles:Array(40).fill(0),cells:new Uint8Array(N),tick:0,status:'ready',oxygen:100,health:100,energy:mode==='zen'?null:22-d*3-Math.min(3,tier),tools:{blast:1,pump:1,air:mode==='zen'?0:1},score:0,cleared:0,combo:0,maxCombo:0,sandInput:0,waterInput:0,drainedSand:0,drainedWater:0,removedSand:0,removedWater:0,initialWater:0,waterSupply:mode==='flood'?420+d*100+tier*45:mode==='endless'?180+d*45:0,sourceLimit:mode==='sand'?1800+d*220+tier*130:1200+d*200+tier*100,sourceRate:mode==='sand'?4+d:2+d+(tier>=3?1:0),waterTarget:0,sandTarget:0,settled:0,stagnant:0,awarded:false,elapsed:0};
+stage=clamp(Math.floor(stage)||1,1,999999);let d=['easy','normal','hard'].indexOf(diff),tier=Math.min(5,Math.floor((stage-1)/3)),rng=hash(seed);let s={schema:2,mode,diff,stage,seed:rng,rng,daily,tiles:Array(40).fill(0),cells:new Uint8Array(N),tick:0,status:'ready',oxygen:100,health:100,energy:mode==='zen'?null:22-d*3-Math.min(3,tier),tools:{blast:1,pump:1,air:mode==='zen'?0:1},score:0,cleared:0,combo:0,maxCombo:0,sandInput:0,waterInput:0,drainedSand:0,drainedWater:0,removedSand:0,removedWater:0,initialWater:0,waterSupply:mode==='flood'?420+d*100+tier*45:mode==='endless'?180+d*45:0,sourceLimit:mode==='sand'?1800+d*220+tier*130:1200+d*200+tier*100,sourceRate:mode==='sand'?4+d:2+d+(tier>=3?1:0),waterTarget:0,sandTarget:0,settled:0,stagnant:0,awarded:false,elapsed:0,diver:freshDiver(),noFlow:0,sourceBlocked:0,drainPulse:[-1000,-1000]};
 const nColors=4+(d>0?1:0)+(d===2?1:0);
 for(let k=0;k<40;k++){let same=k>=C&&rand(s)<.28?s.tiles[k-C]:k%C&&rand(s)<.34?s.tiles[k-1]:1+Math.floor(rand(s)*nColors);s.tiles[k]=same}
 // Designed connected veins: two disjoint upper-to-drain routes with changes in direction.
@@ -43,34 +44,68 @@ if(!g.length)return {ok:false,why:'tile'};if(tool==='blast')s.tools.blast--;
 if(s.energy!==null&&s.energy<cost)return {ok:false,why:'energy'};if(s.energy!==null)s.energy-=cost;
 for(let j of g)s.tiles[j]=0;s.cleared+=g.length;s.combo=g.length;s.maxCombo=Math.max(s.maxCombo,g.length);s.score+=g.length*28+g.length*g.length*5;if(g.length>=5&&tool!=='blast')s.tools.blast=Math.min(4,s.tools.blast+1);return {ok:true,removed:g,cost}}
 function aid(s,tool){if(s.status!=='playing'||!s.tools[tool])return false;if(tool==='air'){s.tools.air--;s.oxygen=Math.min(100,s.oxygen+40);return true}if(tool==='pump'){s.tools.pump--;for(let y=22;y<48;y++)for(let x=4;x<30;x++){let k=index(x,y);if(s.cells[k]===WATER&&(x+y)%3===0){s.cells[k]=0;s.removedWater++;s.drainedWater++}if(s.cells[k]===SAND&&(x+y)%3===0){s.cells[k]=0;s.removedSand++}}return true}return false}
+// Continue the source until the drainage goal is achieved, not an arbitrary elapsed
+// supply quota. Bound live grains for mobile CPU and preserve conservation.
+const MAX_LIVE_SAND=2600;
+function supplyNeeded(s){return s.drainedSand<s.sandTarget}
 function inject(s,solid){
-for(let j=0;j<s.sourceRate&&s.sandInput<s.sourceLimit;j++){let x=44+Math.floor(rand(s)*10),y=3+Math.floor(rand(s)*3),p=index(x,y);if(!solid[p]&&!s.cells[p]){s.cells[p]=SAND;s.sandInput++}}
+let before=s.sandInput;
+for(let j=0;j<s.sourceRate&&supplyNeeded(s)&&s.sandInput-s.drainedSand-s.removedSand<MAX_LIVE_SAND;j++){let start=Math.floor(rand(s)*30);for(let q=0;q<30;q++){let z=(start+q)%30,x=44+z%10,y=3+Math.floor(z/10),p=index(x,y);if(!solid[p]&&!s.cells[p]){s.cells[p]=SAND;s.sandInput++;break}}}
+s.sourceBlocked=supplyNeeded(s)&&s.sandInput===before?(s.sourceBlocked||0)+1:0;
 if(s.waterInput<s.waterSupply)for(let j=0;j<2&&s.waterInput<s.waterSupply;j++){let x=8+Math.floor(rand(s)*17),y=8+Math.floor(rand(s)*4),p=index(x,y);if(!solid[p]&&!s.cells[p]){s.cells[p]=WATER;s.waterInput++}}
 }
 function simulate(s,solid){
 const a=s.cells,visited=new Uint8Array(N),dir=s.tick%2?1:-1;
 for(let y=H-1;y>=0;y--){for(let i=0;i<W;i++){let x=dir===1?i:W-1-i,p=index(x,y),v=a[p];if(!v||visited[p]||solid[p])continue;
-if(y===H-1){a[p]=0;if(v===SAND){s.drainedSand++;s.score++}else if(v===WATER)s.drainedWater++;continue}
+if(y===H-1){a[p]=0;s.drainPulse[x<36?0:1]=s.tick;if(v===SAND){s.drainedSand++;s.score++}else if(v===WATER)s.drainedWater++;continue}
 let dx=rand(s)<.5?-1:1;
 function go(xx,yy,swap=false){if(xx<0||xx>=W||yy>=H)return false;let q=index(xx,yy);if(solid[q])return false;if(a[q]===0||(swap&&a[q]===WATER&&!visited[q])){let other=a[q];a[q]=v;a[p]=other;visited[q]=1;visited[p]=1;return true}return false}
 if(v===SAND){if(go(x,y+1,true))continue;if(go(x+dx,y+1,true))continue;go(x-dx,y+1,true)}
 else if(v===WATER){if(go(x,y+1))continue;if(go(x+dx,y+1))continue;if(go(x-dx,y+1))continue;if(rand(s)<.88){if(!go(x+dx,y))go(x-dx,y)}}
 }}
 }
-// Sample the actual grid in/around the diver's chamber. This is the only source of oxygen and burial damage.
-function exposure(s){let water=0,sand=0,headWater=0,headSand=0,total=0;for(let y=20;y<48;y++)for(let x=4;x<30;x++){let v=s.cells[index(x,y)];if(v===WATER)water++;if(v===SAND)sand++;total++;if(y>=26&&y<=33&&x>=11&&x<=21){if(v===WATER)headWater++;if(v===SAND)headSand++}}
-return {water,sand,headWater,headSand,wet:headWater/88,buried:headSand/88,waterRatio:water/total}}
-function step(s,steps=1){if(s.status!=='playing')return;let solid=buildSolid(s);for(let n=0;n<steps&&s.status==='playing';n++){s.tick++;s.elapsed=s.tick/30;let oldFlow=s.drainedWater+s.drainedSand;inject(s,solid);simulate(s,solid);let e=exposure(s);if(s.energy!==null&&s.energy<=1&&(s.energy===0||!s.tiles.some((v,k)=>v&&neighbours(k).some(j=>s.tiles[j]===v)))&&!s.tools.blast&&!s.tools.pump&&oldFlow===s.drainedWater+s.drainedSand)s.stagnant++;else s.stagnant=0;
+// A diver swims inside the left chamber. The moving helmet, not a fixed rectangle,
+// determines oxygen and burial exposure. The diver is smaller than the tank walls.
+function head(s,x=s.diver.x,y=s.diver.y){let hw=0,hs=0,total=0;for(let j=Math.round(y-5);j<=Math.round(y);j++)for(let i=Math.round(x-4);i<=Math.round(x+4);i++){if(j<0||j>=H||i<0||i>=W)continue;let v=s.cells[index(i,j)];hw+=v===WATER;hs+=v===SAND;total++}return {headWater:hw,headSand:hs,wet:hw/(total||1),buried:hs/(total||1)}}
+function exposure(s){let water=0,sand=0,total=0;for(let y=18;y<48;y++)for(let x=4;x<30;x++){let v=s.cells[index(x,y)];water+=v===WATER;sand+=v===SAND;total++}return {water,sand,waterRatio:water/total,...head(s)}}
+function goals(s){return s.drainedWater>=s.waterTarget&&s.drainedSand>=s.sandTarget}
+function swim(s){let d=s.diver,e=head(s),t=s.tick/30,exit=goals(s);
+let tx=16.5+5.5*Math.sin(t*.62),ty=30+2.6*Math.sin(t*.91+1);
+if(exit){tx=17;ty=12.5}
+else if(e.buried>.08||e.wet>.17){let best=Infinity,preferred=null;for(let x of [11,16.5,22])for(let y of [27,30,34]){let h=head(s,x,y),cost=h.buried*9+h.wet*.55+Math.abs(x-d.x)*.012+Math.abs(y-d.y)*.02+Math.abs(x-tx)*.038+Math.abs(y-ty)*.038;if(cost<best){best=cost;preferred={x,y,h}}}
+// Avoid dangerous pockets, but swim across the chamber in uniformly wet water.
+if(preferred&&(preferred.h.buried+0.05<e.buried||preferred.h.wet+0.15<e.wet)){tx=preferred.x;ty=preferred.y}
+else{tx=clamp(tx+1.5*Math.sin(t*1.25),10,23);ty=clamp(ty+1.2*Math.sin(t*1.6),26,35)}}
+let speed=exit?.50:.20;d.vx=d.vx*.82+clamp((tx-d.x)*.13,-speed,speed)*.18;d.vy=d.vy*.82+clamp((ty-d.y)*.13,-speed,speed)*.18;
+d.x=clamp(d.x+d.vx,10,23);d.y=clamp(d.y+d.vy,exit?12:26,36);
+d.escaped=exit&&Math.abs(d.x-17)<1.4&&d.y<14&&head(s).wet<.08&&head(s).buried<.04;
+}
+function step(s,steps=1){if(s.status!=='playing')return;let solid=buildSolid(s);for(let n=0;n<steps&&s.status==='playing';n++){s.tick++;s.elapsed=s.tick/30;let oldFlow=s.drainedWater+s.drainedSand;inject(s,solid);simulate(s,solid);swim(s);let e=exposure(s);
+s.noFlow=oldFlow===s.drainedWater+s.drainedSand?(s.noFlow||0)+1:0;
+if(s.energy!==null&&s.energy<=1&&(s.energy===0||!s.tiles.some((v,k)=>v&&neighbours(k).some(j=>s.tiles[j]===v)))&&!s.tools.blast&&!s.tools.pump&&s.noFlow>0)s.stagnant++;else s.stagnant=0;
 if(s.mode!=='zen'){if(e.wet>.17)s.oxygen=Math.max(0,s.oxygen-(s.diff==='hard'?.072:s.diff==='normal'?.052:.036)*(0.4+e.wet));else s.oxygen=Math.min(100,s.oxygen+.09);if(e.buried>.07)s.health=Math.max(0,s.health-(.10+e.buried*.24));if(s.oxygen<=0||s.health<=0){s.status='lost';break}}
-let target=s.drainedWater>=s.waterTarget&&s.drainedSand>=s.sandTarget&&e.wet<.08&&e.buried<.04;
-s.settled=target?s.settled+1:0;if(s.stagnant>=240&&!target){s.status='lost';break}if(s.settled>=30){s.status='won';s.score+=Math.round(s.oxygen*10+s.health*5+(s.energy??0)*25);break}
+let target=goals(s)&&dEscaped(s);
+s.settled=target?s.settled+1:0;if(s.stagnant>=240&&!goals(s)){s.status='lost';break}if(s.settled>=30){s.status='won';s.score+=Math.round(s.oxygen*10+s.health*5+(s.energy??0)*25);break}
 }}
+function dEscaped(s){return s.diver.escaped}
 function start(s){if(s.status==='ready')s.status='playing';return s}
-function serialize(s){return {...s,cells:Array.from(s.cells)}}
+function serialize(s){return {...s,diver:{...s.diver},drainPulse:s.drainPulse.slice(),cells:Array.from(s.cells)}}
 function valid(o){if(!o||o.schema!==2||!Object.hasOwn(MODES,o.mode)||!Object.hasOwn(DIFF,o.diff)||!['ready','playing','won','lost'].includes(o.status)||!Number.isInteger(o.stage)||o.stage<1||o.stage>999999||!Array.isArray(o.tiles)||o.tiles.length!==40||!o.tiles.every(v=>Number.isInteger(v)&&v>=0&&v<=7)||!Array.isArray(o.cells)||o.cells.length!==N||!o.cells.every(v=>v===0||v===1||v===2)||!Number.isFinite(o.oxygen)||o.oxygen<0||o.oxygen>100||!Number.isFinite(o.health)||o.health<0||o.health>100||!(o.energy===null&&o.mode==='zen'||Number.isInteger(o.energy)&&o.energy>=0)||!o.tools||!['blast','pump','air'].every(k=>Number.isInteger(o.tools[k])&&o.tools[k]>=0&&o.tools[k]<=5))return false;
 return ['tick','score','cleared','combo','maxCombo','sandInput','waterInput','drainedSand','drainedWater','removedSand','removedWater','initialWater','waterSupply','sourceLimit','sourceRate','waterTarget','sandTarget','settled','stagnant','rng'].every(k=>Number.isSafeInteger(o[k])&&o[k]>=0)}
-function restore(o){if(!valid(o))return null;let s={...o,tiles:o.tiles.slice(),tools:{...o.tools},cells:new Uint8Array(o.cells)};let a=buildSolid(s);for(let i=0;i<N;i++)if(a[i]&&s.cells[i])return null;return s}
+function restore(o){if(!valid(o))return null;let d=o.diver,good=d&&['x','y','vx','vy'].every(k=>Number.isFinite(d[k]))&&d.x>=10&&d.x<=23&&d.y>=12&&d.y<=36&&Math.abs(d.vx)<=1&&Math.abs(d.vy)<=1;let s={...o,tiles:o.tiles.slice(),tools:{...o.tools},cells:new Uint8Array(o.cells),diver:good?{...d,escaped:!!d.escaped}:freshDiver(),noFlow:Number.isSafeInteger(o.noFlow)&&o.noFlow>=0?o.noFlow:0,sourceBlocked:Number.isSafeInteger(o.sourceBlocked)&&o.sourceBlocked>=0?o.sourceBlocked:0,drainPulse:[-1000,-1000]};if(s.status==='won'){s.diver={x:17,y:12.5,vx:0,vy:0,escaped:true}};let a=buildSolid(s);for(let i=0;i<N;i++)if(a[i]&&s.cells[i])return null;return s}
 function dateKey(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
-function hint(s){let best=-1,n=-Infinity;for(let k=0;k<40;k++){if(!s.tiles[k])continue;let g=group(s,k),row=k/C|0,col=k%C;if(s.energy!==null&&s.energy<(g.length>=2?1:2)&&!s.tools.blast)continue;let score=g.length*3+(col===1||col===2||col===5||col===6?5:0)+(row===0?3:0);if(score>n){n=score;best=k}}return best}
-return {W,H,N,T,C,R,BX,BY,SAND,WATER,FIXED,fixedFor,MODES,DIFF,make,start,step,use,aid,group,blockAt,gridSolid,buildSolid,exposure,serialize,restore,valid,dateKey,hint}
+// Minimum-cost path from the liquid intake or sediment chamber to a real drain.
+// Empty tiles cost nothing; adjacent same-color crystals are cheaper than singles.
+function route(s,water){let src=water?[0,1,2]:[4,5,6,7],dest=water?[33,34,37,38]:[37,38,33,34],d=Array(40).fill(Infinity),prev=Array(40).fill(-1),done=new Set(),cost=k=>!s.tiles[k]?0.02:group(s,k).length>=2?1:2;
+for(let k of src)d[k]=cost(k);
+while(done.size<40){let k=-1;for(let i=0;i<40;i++)if(!done.has(i)&&(k<0||d[i]<d[k]))k=i;if(k<0)break;done.add(k);for(let j of neighbours(k)){let v=d[k]+cost(j)+(j<k-C+1?.16:0);if(v<d[j]){d[j]=v;prev[j]=k}}}
+let end=dest.reduce((a,b)=>d[a]<=d[b]?a:b),path=[];for(let k=end;k>=0;k=prev[k])path.unshift(k);return path}
+function hint(s){let water=s.drainedWater<s.waterTarget,sand=s.drainedSand<s.sandTarget;
+let paths=[...(water?[route(s,true)]:[]),...(sand?[route(s,false)]:[])];
+for(let p of paths){let k=p.find(k=>s.tiles[k]&&(s.energy===null||s.energy>=(group(s,k).length>=2?1:2)||s.tools.blast));if(k!==undefined)return k}
+// A narrow open passage may still be unable to carry enough sediment.
+if(water||sand){let best=-1,score=-Infinity;for(let k=0;k<40;k++){if(!s.tiles[k])continue;let g=group(s,k),c=k%C,r=k/C|0;if(s.energy!==null&&s.energy<(g.length>=2?1:2)&&!s.tools.blast)continue;let v=g.length*3+(water&&c<3||sand&&c>=4?10:0)+(r===0?4:0)+neighbours(k).filter(j=>!s.tiles[j]).length*2;if(v>score){score=v;best=k}}return best}
+return -1}
+function flowState(s){return goals(s)?'rescuing':s.sourceBlocked>30?'blocked':s.noFlow>90?'stalled':!supplyNeeded(s)?'supplied':'flowing'}
+return {W,H,N,T,C,R,BX,BY,SAND,WATER,FIXED,fixedFor,MODES,DIFF,make,start,step,use,aid,group,blockAt,gridSolid,buildSolid,exposure,serialize,restore,valid,dateKey,hint,flowState,goals,head,supplyNeeded}
 });

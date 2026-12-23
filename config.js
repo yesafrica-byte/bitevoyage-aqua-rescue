@@ -1,1 +1,1 @@
-globalThis.AquaConfig=Object.freeze({version:'2.0.0',blog:'https://www.bitevoyage.com/2026/12/online-crystal-puzzle-game-aqua-rescue-free.html',anchor:'#aqua-play',repo:'https://yesafrica-byte.github.io/bitevoyage-aqua-rescue/'});
+globalThis.AquaConfig=Object.freeze({version:'3.0.0',blog:'https://www.bitevoyage.com/2026/12/online-crystal-puzzle-game-aqua-rescue-free.html',anchor:'#aqua-play',repo:'https://yesafrica-byte.github.io/bitevoyage-aqua-rescue/'});
