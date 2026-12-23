@@ -1,7 +1,7 @@
-# AQUA RESCUE · Pressure Survival V3.0.0
+# AQUA RESCUE · Sand Survival V4.0.0
 
-Original BiteVoyage game: cellular sand/water, moving pressure piston, crystal drainage puzzle. The game pressure model uses supported accumulated sediment, not engineering-grade pressure analysis. Discharge reduces resting load; the physical collision wall slides one cell at a time and conserved particles are displaced within the chambers. Escape requires both discharge goals and a safe chamber. Zen mode cannot die through compression or oxygen loss.
+Original BiteVoyage sand-contact survival puzzle. A sealed aquarium and one-cell-step movable piston; supported grains physically touching the wall are the only cause of left movement. No water/oxygen drainage mechanic. Clear 63 crystals to open real sand paths; timed modes 30/60/90 seconds, endless and healing, announced refill waves, blast/drill/valve. The pressure model is a game approximation, not engineering analysis.
 
-Deploy all contents to the root of the existing bitevoyage-aqua-rescue repository. Do not delete unrelated repository files. V2.1 is preserved at drain-v21.html with the old storage key; V1.0 at classic.html. V3 uses a separate storage key. Existing thumbnail, icons, manifest ID and start path preserved.
+Deploy all contents to the root of the existing bitevoyage-aqua-rescue repository without deleting unrelated files. Previous engines and save keys are preserved via pressure-v30.html, drain-v21.html and classic.html. V4 uses bv.aqua.sand.v4 and does not reinterpret old saves. Existing thumbnail, icons, manifest ID and start path preserved.
 
-New scripts use revision-specific filenames to avoid activation-period cache mixing. Change Blogger iframe URL to v=3.0.0. Verify actual published URL; config.js/config-v30.js contain the inherited address. Update both if needed, then bump service worker cache revision. 
+Use Blogger iframe URL v=4.0.0 and the accompanying full Blogger HTML. Verify the actual published address before relying on PWA online landing. The inherited address is in config.js and config-v40.js. If changed, update both and bump the cache revision.
