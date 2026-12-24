@@ -1,3 +1,11 @@
+# AQUA RESCUE · Responsive Fit V4.4.1
+
+UI-only maintenance release. The V4.4.0 engine and art files are used verbatim. Existing storage schema, PWA manifest, icons, score, stage, difficulty, and physics remain unchanged. The HUD/tool/control panels use their own width; the board fits the real available host height. Short viewports may scroll naturally. The bounded result card keeps the action buttons visible and scrolls only its explanatory section. The flattened pill buttons retain accessible short names and no-overlap flex/grid sizing. Overlays scale by board size rather than viewport width.
+
+For Blogger use aquarium-v441.html?embed=1&v=4.4.1 and matching bridge/style from the supplied full text. The new entry avoids mixed versions. Old version paths preserved.
+
+## V4.4 physics reference
+
 # AQUA RESCUE · Balanced Gravity V4.4.0
 
 Original BiteVoyage sand-contact survival puzzle. A sealed aquarium and one-cell-step movable piston; left movement requires direct supported grain contact, blocked or congested reachable lower gravity-space and 12 consecutive jam ticks. An open drain no longer bypasses a dense pile (88% connected occupancy, at least 160 grains, at least 8 supported contact rows); genuinely rapid drainage reduces pressure. Return safely displaces adjacent grains one cell into empty cells only, conserving every grain. No water/oxygen drainage mechanic. Clear 63 crystals to open real sand paths; timed modes 30/60/90 seconds, endless and healing, announced refill waves, blast/drill/valve. The pressure model is a game approximation, not engineering analysis.
